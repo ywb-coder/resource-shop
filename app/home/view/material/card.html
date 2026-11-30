@@ -11,6 +11,7 @@
     >{elseif ($item.res_type ?? '') == 'doc'}<span class="res-badge is-doc"><i class="fa-solid fa-file-lines"></i>资料</span
     >{elseif ($item.res_type ?? '') == 'course'}<span class="res-badge is-course"><i class="fa-solid fa-circle-play"></i>视频课</span
     >{/if}
+    {if ($item.stars ?? 0) > 0}<span style="position:absolute;top:10px;right:10px;background:rgba(12,20,44,.78);color:#ffd76a;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.3px;">★ {if $item.stars >= 1000}{:round($item.stars/1000,1)}k{else}{$item.stars}{/if}</span>{/if}
   </a>
   <div class="rc-body">
     <small class="rc-cat">{$item.category_name|default='资源'}</small>

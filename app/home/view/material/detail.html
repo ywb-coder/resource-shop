@@ -8,7 +8,6 @@
   </nav>
   <section class="product-overview">
     <div class="product-art">
-      <span class="pa-flag"><i class="fa-solid fa-shield-halved"></i> 开源可商用</span>
       <img
         src="{$material.cover ? $material.cover.'?v=3' : '/static/img/sample-fallback.svg'}"
         alt="{$material.title}"
@@ -35,7 +34,7 @@
           ><i class="fa-solid fa-clapperboard"></i> 视频课</span
         >{/if}
       </div>
-      <h1>{$material.title}</h1>
+      <h1>{$material.title}{if ($material.stars ?? 0) > 0}<span style="display:inline-block;vertical-align:middle;margin-left:12px;background:#fff7e0;color:#b45309;border:1px solid #f0d9a8;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;letter-spacing:.3px;">★ {if $material.stars >= 1000}{:round($material.stars/1000,1)}k{else}{$material.stars}{/if} stars</span>{/if}</h1>
       <p class="product-summary">{$material.summary}</p>
       <div class="product-tags">
         {foreach $tagList as $tag}<span>{$tag}</span>{/foreach}
@@ -90,6 +89,8 @@
         >
           加入购物车</button
         >{/if}{/if}
+        {if $hasPreview && $material.goods_type != 3}<button class="button secondary" onclick="openPreview()">
+          <i class="fa-solid fa-eye"></i> 在线预览</button>{/if}
       </div>
       <p class="product-fineprint">
         {if $material.goods_type == 3}解锁后可在「我的课程」随时观看，换设备登录即可。{else}获取后可从「我的资料」随时找回。{/if}{if !empty($material.wechat) ||
@@ -113,7 +114,7 @@
         <span>卡密解锁 · 长期有效</span>
       </div>
       {else}
-      <a href="#description"><small>01</small>功能说明</a>
+      <a href="#description"><small>01</small>{$labels.desc}</a>
       {if ($material.res_type ?? '') == 'skill'}<a href="#install"
         ><small>02</small>安装教程</a
       >{/if}
@@ -131,7 +132,7 @@
     <article>
       <section class="product-section" id="description">
         <span class="eyebrow">WHAT'S INSIDE</span>
-        <h2>{if $material.goods_type == 3}这门课讲什么{else}这个技能能做什么{/if}</h2>
+        <h2>{$labels.about}</h2>
         <div class="product-description">{$material.description|raw}</div>
       </section>
       {if !empty($material.previews)}
@@ -250,7 +251,7 @@
   {if !empty($related)}
   <section class="store-collection">
     <div class="collection-heading">
-      <h2>{if $material.goods_type == 3}相关推荐{else}同类技能{/if}</h2>
+      <h2>{$labels.related}</h2>
       <a href="/list">浏览更多 →</a>
     </div>
     <div class="resource-grid">
@@ -298,4 +299,30 @@
     }
   })();
 </script>
+{if $hasPreview && $material.goods_type != 3}
+<div id="previewMask" style="display:none;position:fixed;inset:0;background:rgba(10,15,30,.72);z-index:300;">
+  <div style="position:absolute;inset:3vh 3vw;background:#fff;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,.35)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid #e5e9f2">
+      <b style="font-size:14px;color:#1c2440;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">在线预览 · {$material.title}</b>
+      <button type="button" onclick="closePreview()" style="border:0;background:#f1f4fa;border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px;color:#334;flex-shrink:0">关闭 ✕</button>
+    </div>
+    <iframe id="previewFrame" title="在线预览" style="flex:1;border:0;width:100%" src="about:blank"></iframe>
+  </div>
+</div>
+<script>
+function openPreview() {
+  var m = document.getElementById('previewMask');
+  document.getElementById('previewFrame').src = '/material/preview?id={$material.id}&embed=1';
+  m.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+function closePreview() {
+  var m = document.getElementById('previewMask');
+  m.style.display = 'none';
+  document.getElementById('previewFrame').src = 'about:blank';
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePreview(); });
+</script>
+{/if}
 {/block}

@@ -40,7 +40,7 @@ class MaterialService
 
         // 排序字段必须先于兜底的 sort/id，否则永远只是同权重时的次级排序
         match ($params['sort'] ?? '') {
-            'hot'   => $query->order('sales', 'desc')->order('id', 'desc'),
+            'hot'   => $query->orderRaw(self::hotScoreExpr() . ' DESC')->order('id', 'desc'),
             'price' => $query->order('price', 'asc')->order('id', 'desc'),
             default => $query->order('sort', 'desc')->order('id', 'desc'),
         };
@@ -104,12 +104,28 @@ class MaterialService
         return preg_replace('#<h([1-6])[^>]*>(?:(?!</h\1>).)*</h\1>\s*(?=<h[1-6]|$)#is', '', $html);
     }
 
+    /**
+     * 「最热」的热度口径按资源类型分流：
+     *   skill    → GitHub stars（社区热度）
+     *   视频课    → 卡密兑换量（shop_card_key 里被核销的张数）
+     *   其他      → 下载量（shop_download_log 计数）
+     * 各类型量纲不同，混排时各按各的指标比；单类型列表（最常见）内完全可比。
+     */
+    private static function hotScoreExpr(): string
+    {
+        $dl = '(SELECT COUNT(*) FROM shop_download_log WHERE material_id = shop_material.id)';
+        $ck = '(SELECT COUNT(*) FROM shop_card_key WHERE material_id = shop_material.id AND status = 1)';
+        return "CASE WHEN res_type = 'skill' THEN stars"
+             . " WHEN res_type = 'course' THEN {$ck}"
+             . " ELSE {$dl} END";
+    }
+
     public function getHot(int $limit = 10): array
     {
-        $rows = $this->visible()->with(['category'])->where('is_hot', 1)->order('sales', 'desc')->limit($limit)->select()->toArray();
-        // 后台一份都没勾「热门」时按销量取，别让热门板块整块消失
+        $rows = $this->visible()->with(['category'])->where('is_hot', 1)->orderRaw(self::hotScoreExpr() . ' DESC')->order('id', 'desc')->limit($limit)->select()->toArray();
+        // 后台一份都没勾「热门」时按热度取，别让热门板块整块消失
         if (!$rows) {
-            $rows = $this->visible()->with(['category'])->order('sales', 'desc')->limit($limit)->select()->toArray();
+            $rows = $this->visible()->with(['category'])->orderRaw(self::hotScoreExpr() . ' DESC')->order('id', 'desc')->limit($limit)->select()->toArray();
         }
         return $this->cards($rows);
     }
@@ -178,9 +194,13 @@ class MaterialService
     {
         $counts = array_map('intval', $this->visible()->group('category_id')->column('COUNT(*)', 'category_id'));
         $total  = array_sum($counts);
+        // 沿祖先链逐级归组：任一节点的数量 = 自身 + 全部子孙
         foreach ($counts as $id => $n) {
-            $top = CategoryTree::topId((int) $id);
-            if ($top !== (int) $id) $counts[$top] = ($counts[$top] ?? 0) + $n;
+            $pid = CategoryTree::parentId((int) $id);
+            while ($pid > 0) {
+                $counts[$pid] = ($counts[$pid] ?? 0) + $n;
+                $pid = CategoryTree::parentId($pid);
+            }
         }
         $counts[0] = $total;
         return $counts;
@@ -210,6 +230,31 @@ class MaterialService
             'children'  => $activeTop ? array_values(array_filter($all, fn ($c) => (int) $c['parent_id'] === $activeTop && $has($c['id']))) : [],
             'activeTop' => $activeTop,
         ];
+    }
+
+    /**
+     * 资料软件下的「类型 + 子类型」分组（列表页侧栏用）：
+     * 每个类型（如 PPT 模板、Word 模板）带它下面有内容的子类型。
+     * 以后新增类型只要在顶级「软件与资料」下建子分类，侧栏自动出现。
+     */
+    public function docTypeGroups(int $topId = 2, ?array $counts = null): array
+    {
+        $counts = $counts ?? $this->categoryCounts();
+        $groups = [];
+        foreach ($this->getCategories() as $c) {
+            if ((int) $c['parent_id'] !== $topId) continue;
+            $n = (int) ($counts[$c['id']] ?? 0);
+            if ($n <= 0) continue;
+            $subs = [];
+            foreach ($this->getCategories() as $sub) {
+                if ((int) $sub['parent_id'] !== (int) $c['id']) continue;
+                $sn = (int) ($counts[$sub['id']] ?? 0);
+                if ($sn > 0) $subs[] = ['id' => (int) $sub['id'], 'name' => $sub['name'], 'count' => $sn];
+            }
+            usort($subs, fn ($a, $b) => $b['count'] <=> $a['count']);
+            $groups[] = ['id' => (int) $c['id'], 'name' => $c['name'], 'count' => $n, 'subs' => $subs];
+        }
+        return $groups;
     }
 
     /** 某个顶级分类下有内容的子分类，附数量。列表页侧边栏分组用 */

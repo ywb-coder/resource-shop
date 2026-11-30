@@ -12,4 +12,9 @@ class Page extends Base
     {
         return $this->view('page/terms', ['seo_title' => '用户协议']);
     }
+
+    public function copyright(): \think\Response
+    {
+        return $this->view('page/copyright', ['seo_title' => '版权声明与侵权投诉']);
+    }
 }

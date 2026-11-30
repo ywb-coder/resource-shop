@@ -8,28 +8,39 @@
 </div>
 <div class="store-container catalog-layout">
   <aside class="catalog-sidebar">
+    <div class="side-scroll">
     <h2>资源类型</h2>
     <div class="side-list">
     <a class="{$params.res_type==''?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'','page'=>1]))}">全部资源 <span>{$typeCounts.all??0}</span></a>
-    <a class="{$params.res_type=='skill'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'skill','page'=>1]))}"><i class="fa-solid fa-wand-magic-sparkles"></i>Skill 技能 <span>{$typeCounts.skill??0}</span></a>
-    {if ($typeCounts.course??0) > 0}<a class="{$params.res_type=='course'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'course','page'=>1]))}"><i class="fa-solid fa-clapperboard"></i>视频课 <span>{$typeCounts.course??0}</span></a>{/if}
-    {if ($typeCounts.doc??0) > 0}<a class="{$params.res_type=='doc'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'doc','page'=>1]))}"><i class="fa-solid fa-file-alt"></i>资料文档 <span>{$typeCounts.doc??0}</span></a>{/if}
-    {if ($typeCounts.software??0) > 0}<a class="{$params.res_type=='software'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'software','page'=>1]))}"><i class="fa-solid fa-compact-disc"></i>软件工具 <span>{$typeCounts.software??0}</span></a>{/if}
-    {if ($typeCounts.test??0) > 0}<a class="{$params.res_type=='test'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'test','page'=>1]))}"><i class="fa-solid fa-clipboard-list"></i>心理测试 <span>{$typeCounts.test??0}</span></a>{/if}
+    <a class="{$params.res_type=='skill'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'skill','page'=>1,'category_id'=>'']))}"><i class="fa-solid fa-wand-magic-sparkles"></i>Skill 技能 <span>{$typeCounts.skill??0}</span></a>
+    {if ($typeCounts.course??0) > 0}<a class="{$params.res_type=='course'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'course','page'=>1,'category_id'=>'']))}"><i class="fa-solid fa-clapperboard"></i>视频课 <span>{$typeCounts.course??0}</span></a>{/if}
+    {if ($typeCounts.doc??0) > 0}<a class="{$params.res_type=='doc'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'doc','page'=>1,'category_id'=>'']))}"><i class="fa-solid fa-file-alt"></i>资料文档 <span>{$typeCounts.doc??0}</span></a>{/if}
+    {if ($typeCounts.software??0) > 0}<a class="{$params.res_type=='software'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'software','page'=>1,'category_id'=>'']))}"><i class="fa-solid fa-compact-disc"></i>软件工具 <span>{$typeCounts.software??0}</span></a>{/if}
+    {if ($typeCounts.test??0) > 0}<a class="{$params.res_type=='test'?'active':''}" href="?{:http_build_query(array_merge($params,['res_type'=>'test','page'=>1,'category_id'=>'']))}"><i class="fa-solid fa-clipboard-list"></i>心理测试 <span>{$typeCounts.test??0}</span></a>{/if}
     </div>
 
-    {if $skillCats}
+    {if ($activeRes=='' || $activeRes=='skill') && $skillCats}
     <h2 class="side-gap">技能分类</h2>
     <div class="side-list">
     {foreach $skillCats as $c}<a class="catalog-child {$params.category_id==$c.id?'active':''}" href="/list?category_id={$c.id}">{$c.name} <span>{$c.count}</span></a>{/foreach}
     </div>
     {/if}
-    {if $testCats}
+    {if ($activeRes=='' || $activeRes=='doc') && $docCats}
+    <h2 class="side-gap">资料分类</h2>
+    <div class="side-list">
+    {foreach $docCats as $g}
+    <a class="catalog-child" style="font-weight:600" href="/list?category_id={$g.id}">{$g.name} <span>{$g.count}</span></a>
+    {foreach $g.subs as $c}<a class="catalog-child {$params.category_id==$c.id?'active':''}" style="padding-left:26px;font-size:12.5px" href="/list?category_id={$c.id}">{$c.name} <span>{$c.count}</span></a>{/foreach}
+    {/foreach}
+    </div>
+    {/if}
+    {if ($activeRes=='' || $activeRes=='test') && $testCats}
     <h2 class="side-gap">测试分类</h2>
     <div class="side-list">
     {foreach $testCats as $c}<a class="catalog-child {$params.category_id==$c.id?'active':''}" href="/list?category_id={$c.id}">{$c.name} <span>{$c.count}</span></a>{/foreach}
     </div>
     {/if}
+    </div>
 
     <div class="catalog-tip">
       <i class="fa-regular fa-lightbulb"></i>

@@ -78,7 +78,7 @@ class Index extends Base
                 'name' => '软件与资料', 'en' => 'TOOLS & DOCS',
                 'desc' => '效率工具、模板、行业报告',
                 'count' => (int) (($typeCounts['doc'] ?? 0) + ($typeCounts['software'] ?? 0)), 'unit' => '个资源',
-                'url' => '/list?res_type=doc', 'icon' => 'fa-folder-open', 'tone' => 'teal',
+                'url' => '/list?category_id=2', 'icon' => 'fa-folder-open', 'tone' => 'teal',
             ],
             [
                 'name' => '心理测试题', 'en' => 'ASSESSMENTS',

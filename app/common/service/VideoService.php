@@ -145,6 +145,120 @@ class VideoService
         return ['seconds' => $seconds, 'lessons' => count($rows), 'chapters' => count($chapters)];
     }
 
+    // ---------- 课程配套资料（素材包 / 手册） ----------
+
+    /** 资料文件目录（相对项目根），同样在 web 根之外，外网拿不到直链 */
+    public const FILE_DIR = 'protected/files';
+
+    /** 资料用的 nginx internal 前缀，站点配置里 alias 指到 FILE_DIR */
+    public const ACCEL_FILE_PREFIX = '/__vd/';
+
+    /** 资料绝对路径；路径非法或文件不存在返回空串 */
+    public static function absFilePathOf(string $rel): string
+    {
+        $rel = trim($rel);
+        if ($rel === '' || str_contains($rel, '..') || !str_starts_with($rel, self::FILE_DIR . '/')) {
+            return '';
+        }
+        $real = realpath(root_path() . $rel);
+        $base = realpath(root_path() . self::FILE_DIR);
+        if ($real === false || $base === false || !str_starts_with($real, $base)) {
+            return '';
+        }
+        return is_file($real) ? $real : '';
+    }
+
+    /** 给 nginx 的 internal 路径，如 /__vd/course/WB-01-01.zip */
+    public static function accelFilePathOf(string $rel): string
+    {
+        $rel = trim($rel);
+        if (!str_starts_with($rel, self::FILE_DIR . '/')) {
+            return '';
+        }
+        return self::ACCEL_FILE_PREFIX . substr($rel, strlen(self::FILE_DIR) + 1);
+    }
+
+    /**
+     * 一门课的全部资料：课程通用（lesson_id=0）+ 按课时分组。
+     *
+     * @return array{general: array, by_lesson: array<int, array>, total: int}
+     */
+    public static function filesOf(Material $material): array
+    {
+        $rows = \app\common\model\VideoFile::where('material_id', $material->id)
+            ->where('status', 1)
+            ->order('sort', 'asc')->order('id', 'asc')
+            ->select()->toArray();
+
+        $general = $byLesson = [];
+        foreach ($rows as $r) {
+            $r = self::decorateFile($r);
+            if ((int) $r['lesson_id'] > 0) {
+                $byLesson[(int) $r['lesson_id']][] = $r;
+            } else {
+                $general[] = $r;
+            }
+        }
+        return ['general' => $general, 'by_lesson' => $byLesson, 'total' => count($rows)];
+    }
+
+    /** 取一份资料，且必须属于这门课 */
+    public static function fileOf(Material $material, int $fileId): ?array
+    {
+        if ($fileId <= 0) {
+            return null;
+        }
+        $f = \app\common\model\VideoFile::where('material_id', $material->id)
+            ->where('status', 1)->find($fileId);
+        return $f ? self::decorateFile($f->toArray()) : null;
+    }
+
+    /** 补上前端要用的展示字段 */
+    public static function decorateFile(array $r): array
+    {
+        $ext = strtolower((string) ($r['ext'] ?? ''));
+        $r['ext']       = $ext;
+        $r['icon']      = self::fileIcon($ext);
+        $r['size_text'] = self::sizeText((int) ($r['size'] ?? 0));
+        return $r;
+    }
+
+    private static function fileIcon(string $ext): string
+    {
+        switch ($ext) {
+            case 'zip': case 'rar': case '7z': case 'tar': case 'gz':
+                return 'fa-regular fa-file-zipper';
+            case 'pdf':
+                return 'fa-regular fa-file-pdf';
+            case 'md': case 'txt':
+                return 'fa-regular fa-file-lines';
+            case 'doc': case 'docx':
+                return 'fa-regular fa-file-word';
+            case 'xls': case 'xlsx': case 'csv':
+                return 'fa-regular fa-file-excel';
+            case 'ppt': case 'pptx':
+                return 'fa-regular fa-file-powerpoint';
+            case 'png': case 'jpg': case 'jpeg': case 'webp':
+                return 'fa-regular fa-file-image';
+            default:
+                return 'fa-regular fa-file';
+        }
+    }
+
+    private static function sizeText(int $bytes): string
+    {
+        if ($bytes <= 0) {
+            return '';
+        }
+        $u = ['B', 'KB', 'MB', 'GB'];
+        $i = 0;
+        while ($bytes >= 1024 && $i < 3) {
+            $bytes /= 1024;
+            $i++;
+        }
+        return ($i === 0 ? (string) $bytes : round($bytes, 1)) . $u[$i];
+    }
+
     /**
      * 当前访问者在这份视频上的授权。
      *

@@ -55,11 +55,27 @@ class Video extends Base
                 $curArr['quality']       = VideoService::qualityLabel((int) $curArr['width'], (int) $curArr['height']);
             }
             $stat = VideoService::courseStat($material);
+
+            // 配套资料：课程通用 + 每节课的素材包，直接挂到课时上，切课时前端就换列表
+            $files    = VideoService::filesOf($material);
+            $chapters = VideoService::chaptersOf($material);
+            foreach ($chapters as &$ch) {
+                foreach ($ch['lessons'] as &$ls) {
+                    $ls['files']      = $files['by_lesson'][(int) $ls['id']] ?? [];
+                    $ls['file_count'] = count($ls['files']);
+                }
+                unset($ls);
+            }
+            unset($ch);
+
             $vars += [
-                'chapters'     => VideoService::chaptersOf($material),
+                'chapters'     => $chapters,
                 'current'      => $curArr,
                 'stat'         => $stat,
                 'total_text'   => self::hoursText($stat['seconds']),
+                'files'        => $files,
+                'current_files' => $curArr ? ($files['by_lesson'][(int) $curArr['id']] ?? []) : [],
+                'file_json'    => json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ];
             return $this->view('video/course', $vars);
         }
@@ -200,6 +216,49 @@ class Video extends Base
             $this->userId,
             DownloadService::TYPE_PAID
         );
+
+        return response('', 200, [
+            'X-Accel-Redirect'    => $accel,
+            'Content-Type'        => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="' . $encoded . '"; filename*=UTF-8\'\'' . $encoded,
+            'Cache-Control'       => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * GET /video/file?id=&f=  下载课程配套资料（素材包 / 手册）
+     *
+     * 和视频一样不占下载次数：素材是学员动手做练习的前提，
+     * 限次只会让人不敢点，所以只要解锁了就一直能下。
+     */
+    public function file(): \think\Response
+    {
+        $id       = (int) input('get.id');
+        $material = Material::find($id);
+        if (!$material || !VideoService::isVideo($material)) {
+            return response('文件不存在', 404);
+        }
+
+        if (!VideoService::grantFor($material, $this->userId)) {
+            return response('请先输入卡密解锁', 403);
+        }
+
+        $f = VideoService::fileOf($material, (int) input('get.f'));
+        if (!$f) {
+            return response('文件不存在', 404);
+        }
+
+        $abs   = VideoService::absFilePathOf((string) $f['path']);
+        $accel = VideoService::accelFilePathOf((string) $f['path']);
+        if ($abs === '' || $accel === '') {
+            return response('文件已丢失，请联系客服', 404);
+        }
+
+        $name = (string) ($f['title'] !== '' ? $f['title'] : basename($abs));
+        if ($f['ext'] !== '' && !str_ends_with(mb_strtolower($name), '.' . $f['ext'])) {
+            $name .= '.' . $f['ext'];
+        }
+        $encoded = rawurlencode($name);
 
         return response('', 200, [
             'X-Accel-Redirect'    => $accel,

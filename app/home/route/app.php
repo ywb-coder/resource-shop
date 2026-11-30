@@ -11,6 +11,9 @@ Route::get('/test/play', 'Test/play');
 Route::get('/list', 'Material/list');
 Route::get('/detail/<id>', 'Material/detail')->pattern(['id' => '\d+']);
 Route::post('/buy', 'Material/buy');
+Route::get('/material/preview', 'Material/preview');
+Route::get('/material/preview-file', 'Material/previewFile');
+Route::get('/material/preview-slide', 'Material/previewSlide');
 
 // 购物车
 Route::get('/cart/items', 'Cart/items');
@@ -51,6 +54,7 @@ Route::post('/user/questions/submit', 'Question/submit');
 Route::get('/user/download', 'User/download');
 Route::get('/privacy', 'Page/privacy');
 Route::get('/terms', 'Page/terms');
+Route::get('/copyright', 'Page/copyright');
 Route::get('/user/profile', 'User/profile');
 Route::post('/user/profile/save', 'User/profileSave');
 Route::post('/user/avatar/upload', 'User/avatarUpload');
@@ -60,3 +64,4 @@ Route::get('/video/<id>', 'Video/index')->pattern(['id' => '\d+']);
 Route::post('/video/unlock', 'Video/unlock');
 Route::get('/video/stream', 'Video/stream');
 Route::get('/video/download', 'Video/download');
+Route::get('/video/file', 'Video/file');

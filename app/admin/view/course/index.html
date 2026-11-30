@@ -53,6 +53,9 @@ window.COURSE_INFO = {:json_encode($material ?? [], JSON_UNESCAPED_UNICODE)};
                 <td>
                   <div style="font-weight:600;">[[ l.title ]]</div>
                   <div v-if="l.summary" style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">[[ l.summary ]]</div>
+                  <div v-if="fileCountOf(l.id)" style="font-size:11px;color:var(--text-muted);margin-top:2px;">
+                    <i class="fa-solid fa-paperclip"></i> [[ fileCountOf(l.id) ]] 份配套素材
+                  </div>
                 </td>
                 <td>[[ l.duration_text || '-' ]]</td>
                 <td>[[ l.size ? fmtSize(l.size) : '-' ]]</td>
@@ -72,6 +75,34 @@ window.COURSE_INFO = {:json_encode($material ?? [], JSON_UNESCAPED_UNICODE)};
         </table>
         <div v-else class="biz-empty"><i class="fa-solid fa-film"></i><p>还没有课时，点右上角「新增课时」开始</p></div>
       </template>
+    </div>
+  </div>
+
+  <!-- 课程通用资料（功能手册 / 通用素材） -->
+  <div class="admin-card" style="margin-top:16px;">
+    <div class="biz-toolbar" style="border-bottom:1px solid var(--border);">
+      <div style="font-weight:700;font-size:14px;">
+        <i class="fa-solid fa-paperclip" style="color:var(--primary);margin-right:6px;"></i>课程通用资料
+      </div>
+      <div class="spacer"></div>
+      <label class="btn-primary" :style="gup.loading ? 'pointer-events:none;opacity:.7' : 'cursor:pointer'">
+        <i class="fa-solid fa-upload"></i> [[ gup.loading ? '上传中...' : '上传资料' ]]
+        <input type="file" multiple style="display:none" @change="uploadGeneral" :disabled="gup.loading">
+      </label>
+    </div>
+    <div style="padding:14px 20px 20px;">
+      <template v-if="generalFiles.length">
+        <div v-for="f in generalFiles" :key="f.id" class="file-info" style="margin-bottom:8px;">
+          <i :class="f.icon"></i>
+          <span class="file-name">[[ f.title ]]</span>
+          <span class="file-size">[[ f.size_text ]]</span>
+          <button class="biz-btn biz-btn-del" @click="delFile(f)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </template>
+      <div v-else style="font-size:12.5px;color:var(--text-muted);">
+        还没有课程通用资料。学员解锁后会在播放页的「课程通用资料」里看到并下载。
+      </div>
+      <div class="form-hint" style="margin-top:8px;">支持 zip / pdf / md / office 文档 / 图片，单个不超过 200MB。</div>
     </div>
   </div>
 
@@ -142,6 +173,25 @@ window.COURSE_INFO = {:json_encode($material ?? [], JSON_UNESCAPED_UNICODE)};
             <span>[[ fm.status == 1 ? '上架（学员能看到）' : '隐藏' ]]</span>
           </label>
         </div>
+
+        <div class="form-item">
+          <div class="form-item-label">配套资料 / 素材（学员解锁后可下载）</div>
+          <template v-if="fm.id">
+            <div v-for="f in lessonFiles" :key="f.id" class="file-info" style="margin-bottom:8px;">
+              <i :class="f.icon"></i>
+              <span class="file-name">[[ f.title ]]</span>
+              <span class="file-size">[[ f.size_text ]]</span>
+              <button class="biz-btn biz-btn-del" @click="delFile(f)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <label class="file-upload-zone" :style="fup.loading ? 'pointer-events:none;opacity:.75' : ''">
+              <i class="fa-solid fa-paperclip"></i>
+              <span>[[ fup.loading ? '上传中 ' + fup.pct + '%' : '点击选择这一节的素材包（可多选）' ]]</span>
+              <span style="font-size:12px">zip / pdf / md / 图片，单个不超过 200MB</span>
+              <input type="file" multiple style="display:none" @change="uploadLessonFiles" :disabled="fup.loading">
+            </label>
+          </template>
+          <div v-else class="form-hint">先保存课时，再回来上传这一节的素材。</div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn-default" @click="fm.show=false">取消</button>
@@ -168,11 +218,16 @@ _createAdminApp({
       chapters: [],
       stat: { chapters: 0, lessons: 0, seconds: 0 },
       fm: this.blankLesson(),
+      files: [],
+      gup: { loading: false },
+      fup: { loading: false, pct: 0 },
       up: { loading: false, pct: 0, stage: '' }
     };
   },
   computed: {
     flat() { return this.chapters.flatMap(c => c.lessons); },
+    generalFiles() { return this.files.filter(f => Number(f.lesson_id) === 0); },
+    lessonFiles() { return this.files.filter(f => Number(f.lesson_id) === Number(this.fm.id)); },
     statText() {
       const s = this.stat.seconds || 0;
       const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
@@ -189,8 +244,7 @@ _createAdminApp({
         video_path: '', duration: 0, size: 0, width: 0, height: 0, status: 1, saving: false, show: false
       };
     },
-    fmtSize(b) { return BizHelper.formatSize(b || 0); },
-    durText(s) {
+    fmtSize(b) { return BizHelper.formatSize(b || 0); },    durText(s) {
       if (!s) return '';
       const m = Math.floor(s / 60), sec = s % 60;
       return ' · ' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
@@ -201,6 +255,7 @@ _createAdminApp({
       if (r.code === 0) {
         this.chapters = r.data.chapters || [];
         this.stat = r.data.stat || this.stat;
+        this.files = r.data.files || [];
       } else {
         BizHelper.toast(r.msg || '加载失败', 'error');
       }
@@ -252,6 +307,66 @@ _createAdminApp({
       const ok = await BizHelper.confirm('删除课时「' + l.title + '」？视频文件也会一起删除。');
       if (!ok) return;
       const r = await BizHelper.request('/admin/video/lesson/delete', { id: l.id });
+      if (r.code === 0) { BizHelper.toast('已删除'); this.load(); }
+      else BizHelper.toast(r.msg || '删除失败', 'error');
+    },
+
+    // ---------- 配套资料 ----------
+    fileCountOf(lessonId) {
+      return this.files.filter(f => Number(f.lesson_id) === Number(lessonId)).length;
+    },
+    async uploadOne(file, lessonId) {
+      const fd = new FormData();
+      fd.append('material_id', this.mid);
+      fd.append('lesson_id', lessonId);
+      fd.append('file', file);
+      const res = await fetch('/admin/video/file/upload', {
+        method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': window.CSRF_TOKEN || '' }
+      });
+      return await res.json();
+    },
+    async uploadGeneral(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      this.gup.loading = true;
+      let ok = 0, err = '';
+      for (const f of files) {
+        try {
+          const r = await this.uploadOne(f, 0);
+          if (r.code === 0) ok++; else err = r.msg || '上传失败';
+        } catch (_) { err = '网络中断'; }
+      }
+      this.gup.loading = false;
+      await this.load();
+      if (ok && !err) BizHelper.toast('已上传 ' + ok + ' 份资料');
+      else if (ok) BizHelper.toast('成功 ' + ok + ' 份，失败：' + err, 'warning');
+      else BizHelper.toast(err || '上传失败', 'error');
+    },
+    async uploadLessonFiles(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      if (!this.fm.id) return BizHelper.toast('先保存课时再上传素材', 'warning');
+      this.fup.loading = true; this.fup.pct = 0;
+      let ok = 0, err = '';
+      for (let i = 0; i < files.length; i++) {
+        try {
+          const r = await this.uploadOne(files[i], this.fm.id);
+          if (r.code === 0) ok++; else err = r.msg || '上传失败';
+        } catch (_) { err = '网络中断'; }
+        this.fup.pct = Math.round((i + 1) / files.length * 100);
+      }
+      this.fup.loading = false; this.fup.pct = 0;
+      await this.load();
+      if (ok && !err) BizHelper.toast('已上传 ' + ok + ' 份素材');
+      else if (ok) BizHelper.toast('成功 ' + ok + ' 份，失败：' + err, 'warning');
+      else BizHelper.toast(err || '上传失败', 'error');
+    },
+    async delFile(f) {
+      const ok = await BizHelper.confirm('删除资料「' + f.title + '」？文件会一起删除。');
+      if (!ok) return;
+      const r = await BizHelper.request('/admin/video/file/delete', { id: f.id });
       if (r.code === 0) { BizHelper.toast('已删除'); this.load(); }
       else BizHelper.toast(r.msg || '删除失败', 'error');
     },

@@ -114,6 +114,9 @@ Route::group('/video', function () {
     Route::post('/lesson/save', 'Video/lessonSave');
     Route::post('/lesson/delete', 'Video/lessonDelete');
     Route::post('/import', 'Video/import');
+    // 课程配套资料（素材包 / 手册）
+    Route::post('/file/upload', 'Video/fileUpload');
+    Route::post('/file/delete', 'Video/fileDelete');
 });
 
 

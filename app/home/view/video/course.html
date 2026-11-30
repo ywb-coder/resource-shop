@@ -62,6 +62,28 @@
   .cs-actions .button[disabled] { opacity: .55; pointer-events: none; }
   .cs-tip { margin-top: 10px; font-size: 12px; color: var(--text-light); line-height: 1.7; }
 
+  /* ---------- 配套资料 ---------- */
+  .cs-files { margin-top: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card-bg); overflow: hidden; }
+  .cs-files-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; font-size: 13.5px; font-weight: 700;
+    color: var(--text); background: #f7f9fd; border-bottom: 1px solid var(--border); }
+  .cs-files-head i { color: var(--primary); }
+  .cs-files-head small { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--text-light); }
+  .cs-files-body { padding: 10px 12px 14px; }
+  .cs-file-gt { font-size: 12px; color: var(--text-light); margin: 4px 4px 8px; }
+  .cs-file { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+    text-decoration: none; color: #3d4658; font-size: 13px; }
+  .cs-file:hover { background: var(--primary-light); color: var(--primary); }
+  .cs-file > i:first-child { color: var(--primary); font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+  .cs-file .cs-file-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cs-file .cs-file-s { flex-shrink: 0; font-size: 11.5px; color: var(--text-light); font-variant-numeric: tabular-nums; }
+  .cs-file .cs-file-dl { color: var(--text-light); font-size: 12px; }
+  .cs-file:hover .cs-file-dl { color: var(--primary); }
+  .cs-file-empty { margin: 0; padding: 8px 10px; font-size: 12.5px; color: var(--text-light); }
+  .cs-files-lock { padding: 16px; font-size: 12.5px; line-height: 1.8; color: var(--text-muted); }
+  .cs-files-lock i { color: var(--primary); margin-right: 6px; }
+  .cs-item .cs-clip { flex-shrink: 0; font-size: 11px; color: var(--text-light); }
+  .cs-item.is-active .cs-clip { color: var(--primary); }
+
   @media (max-width: 900px) {
     .cs-grid { grid-template-columns: 1fr; }
     .cs-outline { position: static; max-height: none; order: 2; }
@@ -120,6 +142,7 @@
               <span class="cs-no">{$ls.lesson_no}</span>
               <span class="cs-t">{$ls.title}</span>
               <span class="cs-d">{$ls.duration_text}</span>
+              {if !empty($ls.file_count)}<span class="cs-clip" title="{$ls.file_count} 份配套素材"><i class="fa-solid fa-paperclip"></i></span>{/if}
             </a>
             {/foreach}
           </div>
@@ -181,6 +204,55 @@
       </div>
 
       {if $unlocked}
+      <div class="cs-files" id="cs-files">
+        <div class="cs-files-head">
+          <i class="fa-solid fa-paperclip"></i> 配套资料与素材
+          <small>{if $files.total > 0}共 {$files.total} 份 · 点标题即可下载{else}暂无{/if}</small>
+        </div>
+        <div class="cs-files-body">
+          <div class="cs-file-gt">本节素材</div>
+          <div id="cs-file-lesson">
+            {if !empty($current_files)}
+              {foreach $current_files as $f}
+              <a class="cs-file" href="/video/file?id={$material.id}&f={$f.id}">
+                <i class="{$f.icon}"></i>
+                <span class="cs-file-n">{$f.title}</span>
+                <span class="cs-file-s">{$f.size_text}</span>
+                <i class="fa-solid fa-download cs-file-dl"></i>
+              </a>
+              {/foreach}
+            {else}
+              <p class="cs-file-empty">本节暂无配套素材</p>
+            {/if}
+          </div>
+          {if !empty($files.general)}
+          <div class="cs-file-gt" style="margin-top:14px;">课程通用资料</div>
+          <div>
+            {foreach $files.general as $f}
+            <a class="cs-file" href="/video/file?id={$material.id}&f={$f.id}">
+              <i class="{$f.icon}"></i>
+              <span class="cs-file-n">{$f.title}</span>
+              <span class="cs-file-s">{$f.size_text}</span>
+              <i class="fa-solid fa-download cs-file-dl"></i>
+            </a>
+            {/foreach}
+          </div>
+          {/if}
+        </div>
+      </div>
+      {else}
+      <div class="cs-files">
+        <div class="cs-files-head">
+          <i class="fa-solid fa-paperclip"></i> 配套资料与素材
+          <small>解锁后可下载</small>
+        </div>
+        <div class="cs-files-lock">
+          <i class="fa-solid fa-lock"></i>本课程共 {$files.total} 份配套资料：每节课的素材包，加上 WorkBuddy 功能手册。输入卡密解锁后，每节课下面都能直接下载，跟着视频动手做。
+        </div>
+      </div>
+      {/if}
+
+      {if $unlocked}
       <p class="cs-tip">
         点左侧目录可以随时切换课时；解锁状态已绑定当前浏览器{notempty name="loginUser"}与账号{/notempty}，
         换设备用同一张卡密可以重新解锁。
@@ -200,6 +272,30 @@
 (function () {
   var COURSE_ID = {$material.id};
   var video = document.getElementById('cs-video');
+  var FILES = {$file_json|raw} || { general: [], by_lesson: {} };
+
+  // ---------- 配套资料：切课时换列表 ----------
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function renderLessonFiles(lid) {
+    var box = document.getElementById('cs-file-lesson');
+    if (!box) return;
+    var list = (FILES.by_lesson && FILES.by_lesson[String(lid)]) || (FILES.by_lesson && FILES.by_lesson[lid]) || [];
+    if (!list.length) {
+      box.innerHTML = '<p class="cs-file-empty">本节暂无配套素材</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (f) {
+      return '<a class="cs-file" href="/video/file?id=' + COURSE_ID + '&f=' + f.id + '">'
+        + '<i class="' + esc(f.icon || 'fa-regular fa-file') + '"></i>'
+        + '<span class="cs-file-n">' + esc(f.title) + '</span>'
+        + '<span class="cs-file-s">' + esc(f.size_text || '') + '</span>'
+        + '<i class="fa-solid fa-download cs-file-dl"></i></a>';
+    }).join('');
+  }
 
   // ---------- 章节折叠 ----------
   document.querySelectorAll('.cs-ch-btn').forEach(function (btn) {
@@ -320,6 +416,8 @@
         });
 
         document.getElementById('cs-desc').textContent = a.getAttribute('data-desc') || '';
+
+        renderLessonFiles(id);
 
         var dl = document.getElementById('cs-dl');
         if (dl) dl.href = a.getAttribute('data-dl');

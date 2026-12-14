@@ -112,7 +112,15 @@ class Index extends Base
         }
 
         // 首页主推：录播课。章节数、课时数、总时长一次查完算好，模板里直接取
-        $courses     = $this->courseCards(6);        $courseTotal = \app\common\model\Material::where('goods_type', 3)
+        $courses     = $this->courseCards(6);
+        // 课程配套资料：同属「视频课程」分类但不在卡密视频课里的（手册/PDF 等免费资料）
+        $courseMates = \app\common\model\Material::where('category_id', 36)
+            ->where('goods_type', '<>', 3)
+            ->where('status', 1)
+            ->where('is_hidden', 0)
+            ->order('sort', 'desc')->order('id', 'desc')
+            ->limit(6)->select()->toArray();
+        $courseTotal = \app\common\model\Material::where('goods_type', 3)
             ->where('status', 1)->where('is_hidden', 0)->count();
         $lessonTotal = (int) \app\common\model\VideoLesson::where('status', 1)->count();
         $lessonSecs  = (int) \app\common\model\VideoLesson::where('status', 1)->sum('duration');
@@ -126,6 +134,7 @@ class Index extends Base
         return $this->view('index/index', [
             'products' => $products,
             'courses' => $courses,
+            'courseMates' => $courseMates,
             'courseTotal' => $courseTotal,
             'lessonTotal' => $lessonTotal,
             'lessonHours' => \app\common\service\VideoService::hoursText($lessonSecs),

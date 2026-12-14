@@ -242,6 +242,31 @@
 </section>
 {/if}
 
+{if $courseMates}
+<section class="store-container section-block" id="course-mates">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">配套资料 · 免费下载</span>
+      <h2>视频课的配套手册与文档</h2>
+    </div>
+    <a href="/list?res_type=course">全部课程资料 →</a>
+  </div>
+  <div class="mate-grid">
+    {foreach $courseMates as $m}
+    <a class="mate-card" href="/detail/{$m.id}">
+      <div class="mate-cover"><img src="{$m.cover}" alt="{$m.title}" loading="lazy" /></div>
+      <div class="mate-body">
+        <span class="mate-badge"><i class="fa-solid fa-file-pdf"></i> {$m.file_format|default='PDF'}</span>
+        <h3>{$m.title}</h3>
+        <p>{$m.summary}</p>
+        <span class="mate-foot">免费下载 <i class="fa-solid fa-arrow-right"></i></span>
+      </div>
+    </a>
+    {/foreach}
+  </div>
+</section>
+{/if}
+
 <section class="store-container section-block how-block">
   <div class="section-head">
     <div>

@@ -628,3 +628,33 @@
 .user-nav a:hover{ background:#f1f5fd; color:var(--primary); }
 .user-nav a.active{ background:#e8f0ff; color:var(--primary); font-weight:600; }
 .user-nav a.active i{ color:var(--primary); }
+
+/* ---------- 页脚：联系方式（二维码 + 微信号） ---------- */
+.store-footer{ grid-template-columns:2fr 1fr 1fr auto; align-items:start; }
+.footer-contact{ min-width:160px; }
+.footer-contact-title{
+  display:block; font-size:12px; font-weight:700; color:#c3cde3;
+  letter-spacing:.5px; margin-bottom:12px;
+}
+.footer-contact-body{ display:flex; align-items:flex-start; gap:12px; }
+.footer-qr{
+  display:block; flex:none; width:112px; padding:6px;
+  background:#fff; border-radius:10px;
+  box-shadow:0 6px 18px rgba(0,0,0,.22);
+  transition:transform .2s, box-shadow .2s;
+}
+.footer-qr:hover{ transform:translateY(-3px); box-shadow:0 10px 22px rgba(0,0,0,.32); }
+.footer-qr img{ display:block; width:100%; height:auto; border-radius:6px; }
+.footer-contact-info{ padding-top:6px; }
+.footer-contact-info b{ display:block; font-size:12.5px; color:#e6ecfa; line-height:1.6; word-break:break-all; }
+.footer-contact-info small{ display:block; font-size:11px; color:#7c88a6; line-height:1.7; margin-top:6px; }
+
+@media (max-width:1180px){
+  .store-footer{ grid-template-columns:1fr 1fr 1fr; }
+  .footer-contact{ grid-column:1/-1; display:flex; align-items:center; gap:18px; }
+  .footer-contact-title{ margin-bottom:0; }
+}
+@media (max-width:700px){
+  .store-footer{ grid-template-columns:1fr 1fr; }
+  .footer-contact{ grid-column:1/-1; }
+}

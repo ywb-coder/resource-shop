@@ -98,6 +98,31 @@
         <small>如有侵权，请联系删除</small
         ><small>{$siteConfig.site_footer|default='© 2026 资料小铺'}</small>
       </div>
+      {if $siteConfig.default_wechat_qr || $siteConfig.default_wechat}
+      <div class="footer-contact">
+        <span class="footer-contact-title">联系我们</span>
+        <div class="footer-contact-body">
+          {if $siteConfig.default_wechat_qr}
+          <a
+            class="footer-qr"
+            href="{$siteConfig.default_wechat_qr}"
+            target="_blank"
+            rel="noopener"
+            title="点击看大图"
+            ><img
+              src="{$siteConfig.default_wechat_qr}"
+              alt="客服微信二维码"
+          /></a>
+          {/if}
+          <div class="footer-contact-info">
+            {if $siteConfig.default_wechat}<b
+              >微信：{$siteConfig.default_wechat}</b
+            >{/if}
+            <small>扫码加好友 · 咨询与反馈</small>
+          </div>
+        </div>
+      </div>
+      {/if}
     </footer>
     <script src="/static/lib/vue/vue.global.prod.min.js"></script>
     <script src="/static/lib/sweetalert2/sweetalert2.all.min.js"></script>

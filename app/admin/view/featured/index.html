@@ -106,7 +106,7 @@
 
   <!-- 选资料 -->
   <div class="modal-mask" v-if="picker.show" style="display:flex;">
-    <div class="modal-box" style="width:680px;">
+    <div class="modal-box fx-pick-modal" style="width:680px;">
       <div class="modal-header">
         <h4><i class="fa-solid fa-magnifying-glass" style="color:var(--primary);margin-right:6px;"></i>选择第 [[ picker.position ]] 位的技能</h4>
         <button class="modal-close" @click="picker.show = false"><i class="fa-solid fa-xmark"></i></button>
@@ -176,7 +176,24 @@
   .fx-rank-no{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:6px; background:#f2f4f8; color:#6b7688; font-size:12px; font-weight:700; }
   .fx-rank-no.top{ background:#fff3e6; color:#d97706; }
 
-  .fx-pick-list{ margin-top:12px; max-height:420px; overflow-y:auto; }
+  /* 选资料弹窗：固定弹窗高度，只让列表这一层滚动，避免外层 modal-body 抢滚动 */
+  .fx-pick-modal{ height:min(78vh,660px); }
+  .fx-pick-modal .modal-body{ display:flex; flex-direction:column; overflow:hidden; min-height:0; flex:1; }
+  .fx-pick-modal .fx-pick-list{
+    flex:1; min-height:0; max-height:none;
+    overflow-y:auto; overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    margin-top:12px; padding-right:6px;
+  }
+  .fx-pick-modal .fx-pick-list::-webkit-scrollbar{ width:8px; }
+  .fx-pick-modal .fx-pick-list::-webkit-scrollbar-track{ background:#f2f4f8; border-radius:8px; }
+  .fx-pick-modal .fx-pick-list::-webkit-scrollbar-thumb{ background:#c9d1df; border-radius:8px; }
+  .fx-pick-modal .fx-pick-list::-webkit-scrollbar-thumb:hover{ background:#aab6c9; }
+  @media (max-width:768px){
+    .fx-pick-modal{ height:auto; max-height:calc(100vh - 60px); }
+    .fx-pick-modal .modal-body{ overflow:visible; }
+    .fx-pick-modal .fx-pick-list{ flex:none; max-height:46vh; }
+  }
   .fx-pick{ display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #eef1f6; border-radius:10px; margin-bottom:8px; cursor:pointer; transition:.15s; }
   .fx-pick:hover{ border-color:#1677ff; background:#f7faff; }
   .fx-pick img{ width:64px; height:44px; border-radius:7px; object-fit:cover; background:#f2f4f8; flex:none; }

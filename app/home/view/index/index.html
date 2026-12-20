@@ -231,11 +231,10 @@
     <div class="cs-right">
       <div class="cs-rt"><b>课程目录</b><small>共 {$c.lessons} 节 / {$c.chapters_all} 章</small></div>
       <ol class="cs-chaps">
-        {foreach $c.chapters as $i => $ch}{if $i < 6}
+        {foreach $c.chapters as $ch}
         <li><span class="cs-no">{$ch.no}</span><span class="cs-name">{$ch.title}</span><small>{$ch.lessons} 节</small></li>
-        {/if}{/foreach}
+        {/foreach}
       </ol>
-      {if $c.chapters_all > 6}<span class="cs-more">还有 {$c.chapters_more} 章 →</span>{/if}
     </div>
   </div>
   {/foreach}

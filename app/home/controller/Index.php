@@ -200,7 +200,6 @@ class Index extends Base
                 'cover_url' => !empty($r['cover']) ? $r['cover'] : '/static/img/sample-fallback.svg',
                 'chapters'  => array_values($s['chapters']),
                 'chapters_all' => count($s['chapters']),
-                'chapters_more' => max(0, count($s['chapters']) - 6),
                 'lessons'   => (int) $s['lessons'],
                 'hours'     => \app\common\service\VideoService::hoursText((int) $s['seconds']),
             ];

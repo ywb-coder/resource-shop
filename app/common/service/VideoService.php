@@ -29,6 +29,14 @@ class VideoService
     /** 授权 Cookie 有效期（秒），0 = 跟随浏览器会话 */
     public const COOKIE_DAYS = 365;
 
+    /** 视频课展示价（元）：只用于首页/详情展示，不改 shop_material.price（录播课走卡密交付） */
+    public const PRICE_MAP = [1241 => 299.0];
+
+    public static function priceOf(int $materialId): float
+    {
+        return (float) (self::PRICE_MAP[$materialId] ?? 0);
+    }
+
     public static function isVideo($material): bool
     {
         return $material instanceof Material && (int) $material->goods_type === self::GOODS_VIDEO;

@@ -66,6 +66,8 @@
       <div class="product-price">
         {if $material.goods_type == 3}{if !empty($owned)}<strong>已拥有</strong><em
           >这门课已保存到你的账号，登录即可观看</em
+        >{elseif !empty($coursePrice)}<strong class="price-hot"><small>¥</small>{$coursePrice}</strong><em
+          >一次购买永久观看 · 视频长期更新{if !empty($courseStat)} · {$courseStat.lessons} 节{/if} · 购后 1v1 辅导</em
         >{else}<strong>卡密观看</strong><em
           >输入卡密即可解锁，长期有效</em
         >{/if}{else}{if $material.price==0}<strong>免费</strong><em>下载后即可获得全部文件</em>{else}<strong
@@ -75,7 +77,7 @@
       </div>
       <div class="product-purchase">
         {if $material.goods_type == 3}<a class="button" href="/video/{$material.id}">
-          <i class="fa-solid fa-circle-play"></i> {if !empty($owned)}继续学习{else}立即观看{/if}</a
+          <i class="fa-solid fa-circle-play"></i> {if !empty($owned)}继续学习{elseif !empty($coursePrice)}¥{$coursePrice} 解锁课程{else}立即观看{/if}</a
         >{elseif $hasPurchased}<button
           class="button"
           onclick="downloadMaterial({$material.id})"
@@ -92,8 +94,17 @@
         {if $hasPreview && $material.goods_type != 3}<button class="button secondary" onclick="openPreview()">
           <i class="fa-solid fa-eye"></i> 在线预览</button>{/if}
       </div>
+      {if $material.goods_type == 3 && empty($owned) && ($siteConfig.default_wechat || $siteConfig.default_wechat_qr)}
+      <div class="product-wechat">
+        {if $siteConfig.default_wechat_qr}<a href="{$siteConfig.default_wechat_qr}" target="_blank" rel="noopener" title="点击看大图"><img src="{$siteConfig.default_wechat_qr}" alt="客服微信二维码" /></a>{/if}
+        <div>
+          <b>加微信：{$siteConfig.default_wechat}</b>
+          <small>扫码加好友 · 咨询课程 / 领取卡密 · 购后 1v1 辅导</small>
+        </div>
+      </div>
+      {/if}
       <p class="product-fineprint">
-        {if $material.goods_type == 3}解锁后可在「我的课程」随时观看，换设备登录即可。{else}获取后可从「我的资料」随时找回。{/if}{if !empty($material.wechat) ||
+        {if $material.goods_type == 3}解锁后可在「我的课程」随时观看，换设备登录即可；视频长期更新，一次购买永久观看。{else}获取后可从「我的资料」随时找回。{/if}{if !empty($material.wechat) ||
         !empty($siteConfig.default_wechat)}<span
           >客服：{$material.wechat ?: $siteConfig.default_wechat}</span
         >{/if}

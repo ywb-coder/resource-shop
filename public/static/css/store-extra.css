@@ -687,3 +687,10 @@
   .mate-cover{ width:112px; }
   .mate-body h3{ font-size:15px; }
 }
+
+/* 视频课 ¥299 价格与微信咨询 */
+.product-price strong.price-hot{ color:#e5342c !important; }
+.product-wechat{ display:flex; align-items:center; gap:12px; margin:16px 0 0; padding:12px 14px; border:1px solid #f7d0cb; border-radius:12px; background:linear-gradient(135deg,#fff8f6,#fffefa); }
+.product-wechat img{ width:64px; height:64px; border-radius:8px; border:1px solid #f0d7d2; object-fit:cover; background:#fff; }
+.product-wechat b{ display:block; font-size:14px; font-weight:800; color:#e5342c; }
+.product-wechat small{ display:block; margin-top:4px; font-size:12px; color:#8a6a5f; line-height:1.6; }

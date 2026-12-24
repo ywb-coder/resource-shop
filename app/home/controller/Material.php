@@ -138,6 +138,7 @@ class Material extends Base
             'hasPurchased' => $hasPurchased,
             'owned'        => $owned,
             'courseStat'   => $courseStat,
+            'coursePrice'  => \app\common\service\VideoService::priceOf($id),
             'hideTabbar'   => true, // 详情页手机端有自己的吸底购买栏
             // 卡密商品显示库存，普通资料用不到
             'cardStock'    => (int) ($material['goods_type'] ?? 1) === \app\common\service\CardKeyService::GOODS_CARD

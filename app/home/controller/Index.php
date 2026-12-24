@@ -134,6 +134,7 @@ class Index extends Base
         return $this->view('index/index', [
             'products' => $products,
             'courses' => $courses,
+            'courseFirst' => $courses[0] ?? [],
             'courseMates' => $courseMates,
             'courseTotal' => $courseTotal,
             'lessonTotal' => $lessonTotal,
@@ -202,6 +203,7 @@ class Index extends Base
                 'chapters_all' => count($s['chapters']),
                 'lessons'   => (int) $s['lessons'],
                 'hours'     => \app\common\service\VideoService::hoursText((int) $s['seconds']),
+                'price'     => \app\common\service\VideoService::priceOf($mid),
             ];
         }
         return $out;

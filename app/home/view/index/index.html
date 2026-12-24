@@ -21,9 +21,37 @@
   .cs-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cs-chaps small { flex: none; font-size: 12px; color: #98a2b8; }
   .cs-more { display: inline-block; margin-top: 8px; font-size: 12.5px; color: var(--primary); font-weight: 600; }
+  .hero-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 16px 0 16px; padding: 13px 16px; border-radius: 14px; border: 1px solid #f7c9c4; background: linear-gradient(135deg, #fff7f5 0%, #fffdf8 100%); }
+  .ho-main { display: flex; align-items: center; gap: 14px; flex: 1 1 240px; min-width: 0; }
+  .ho-price { flex: none; font-size: 38px; font-weight: 800; line-height: 1; color: #e5342c; letter-spacing: -1px; }
+  .ho-price small { font-size: 17px; margin-right: 2px; }
+  .ho-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ho-info b { font-size: 14.5px; font-weight: 800; color: var(--ink); }
+  .ho-info small { font-size: 12px; color: #8a6a5f; line-height: 1.5; }
+  .ho-wx { display: flex; align-items: center; gap: 9px; flex: none; }
+  .ho-wx img { width: 50px; height: 50px; border-radius: 8px; border: 1px solid #f0d7d2; object-fit: cover; background: #fff; }
+  .ho-wx > span { font-size: 11px; line-height: 1.45; color: #8a6a5f; }
+  .ho-wx b { font-size: 12.5px; color: #e5342c; }
+  .cs-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 18px; padding: 13px 16px; border-radius: 12px; border: 1px solid #f7d0cb; background: linear-gradient(135deg, #fff8f6 0%, #fffefa 100%); }
+  .cs-offer-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 32px; font-weight: 800; line-height: 1.15; color: #e5342c; letter-spacing: -.6px; }
+  .cs-offer-price small { font-size: 15px; margin-right: -4px; }
+  .cs-offer-price span { font-size: 12px; font-weight: 600; color: #8a6a5f; letter-spacing: 0; }
+  .cs-wx { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .cs-wx img { width: 44px; height: 44px; border-radius: 8px; border: 1px solid #f0d7d2; object-fit: cover; background: #fff; }
+  .cs-wx > span { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.5; color: #7a6a67; }
+  .cs-wx b { color: #e5342c; font-size: 12.5px; }
+  .cs-wx small { font-size: 11px; color: #9a8a87; }
   @media (max-width: 900px) {
     .course-spot { grid-template-columns: 1fr; gap: 22px; padding: 22px; }
     .cs-left h3 { font-size: 20px; }
+    .ho-price { font-size: 32px; }
+    .cs-offer-price { font-size: 28px; }
+    .cs-wx { margin-left: 0; }
+  }
+  @media (max-width: 560px) {
+    .hero-offer { padding: 12px 13px; }
+    .ho-wx { width: 100%; padding-top: 8px; border-top: 1px dashed #f3d9d4; }
+    .course-spot { padding: 18px; }
   }
 </style>
 
@@ -36,6 +64,23 @@
       全程真人操作录屏，一节对着屏幕做一遍，学完手里就有能直接用的成果。
       另备 <b>{$skillTotal}</b> 个开源技能，装到 AI 上即可调用。
     </p>
+    {if !empty($courseFirst) && $courseFirst.price > 0}
+    <div class="hero-offer">
+      <a class="ho-main" href="/detail/{$courseFirst.id}">
+        <span class="ho-price"><small>¥</small>{$courseFirst.price}</span>
+        <span class="ho-info">
+          <b>{$courseFirst.title}</b>
+          <small>一卡解锁全部 {$courseFirst.lessons} 节 · 一次购买永久观看 · 视频长期更新 · 购后 1v1 辅导</small>
+        </span>
+      </a>
+      {if $siteConfig.default_wechat_qr || $siteConfig.default_wechat}
+      <div class="ho-wx">
+        {if $siteConfig.default_wechat_qr}<a href="{$siteConfig.default_wechat_qr}" target="_blank" rel="noopener" title="点击看大图"><img src="{$siteConfig.default_wechat_qr}" alt="客服微信二维码" /></a>{/if}
+        <span>加微信领卡密<br /><b>{$siteConfig.default_wechat}</b></span>
+      </div>
+      {/if}
+    </div>
+    {/if}
     <form class="store-search hero-search" action="/list">
       <i class="fa-solid fa-magnifying-glass"></i
       ><input
@@ -223,8 +268,23 @@
         <span><i class="fa-solid fa-key"></i>一卡解锁整门课</span>
         <span><i class="fa-solid fa-download"></i>可下载</span>
       </div>
+      {if $c.price > 0}
+      <div class="cs-offer">
+        <div class="cs-offer-price"><small>¥</small>{$c.price}<span>一次购买永久观看 · 视频长期更新 · 购后 1v1 辅导</span></div>
+        {if $siteConfig.default_wechat_qr || $siteConfig.default_wechat}
+        <div class="cs-wx">
+          {if $siteConfig.default_wechat_qr}<a href="{$siteConfig.default_wechat_qr}" target="_blank" rel="noopener" title="点击看大图"><img src="{$siteConfig.default_wechat_qr}" alt="客服微信二维码" /></a>{/if}
+          <span>加微信：<b>{$siteConfig.default_wechat}</b><small>咨询课程 / 领取卡密</small></span>
+        </div>
+        {/if}
+      </div>
+      {/if}
       <div class="cs-actions">
+        {if $c.price > 0}
+        <a class="button" href="/detail/{$c.id}">¥{$c.price} 解锁课程 →</a>
+        {else}
         <a class="button" href="/detail/{$c.id}">查看课程大纲</a>
+        {/if}
         <a class="button secondary" href="/video/{$c.id}">我已解锁，进入学习</a>
       </div>
     </div>

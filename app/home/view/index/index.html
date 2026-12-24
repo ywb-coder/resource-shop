@@ -315,7 +315,7 @@
     <a class="mate-card" href="/detail/{$m.id}">
       <div class="mate-cover"><img src="{$m.cover}" alt="{$m.title}" loading="lazy" /></div>
       <div class="mate-body">
-        <span class="mate-badge"><i class="fa-solid fa-file-pdf"></i> {$m.file_format|default='PDF'}</span>
+        <span class="mate-badge"><i class="fa-solid {if $m.file_format == 'MD' || $m.file_format == 'Markdown'}fa-file-lines{elseif $m.file_format == 'PDF'}fa-file-pdf{else}fa-file{/if}"></i> {$m.file_format|default='PDF'}</span>
         <h3>{$m.title}</h3>
         <p>{$m.summary}</p>
         <span class="mate-foot">免费下载 <i class="fa-solid fa-arrow-right"></i></span>
